@@ -6,6 +6,7 @@ import { getCurrentUser } from "@/lib/api";
 
 const links = [
   { href: "/ponude", label: "Ponude" },
+  { href: "/akcije", label: "Akcije" },
   { href: "/o-projektu", label: "O projektu" },
 ];
 

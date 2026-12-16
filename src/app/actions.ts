@@ -222,6 +222,45 @@ export async function decideDonationRequestAction(formData: FormData) {
   );
 }
 
+/* ------------------------------------------------- akcije prikupljanja hrane */
+
+export async function createFoodDriveAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  let driveId = "";
+  const result = await run(async () => {
+    const created = await api.createFoodDrive({
+      title: String(formData.get("title") ?? ""),
+      description: String(formData.get("description") ?? ""),
+      neededItems: String(formData.get("neededItems") ?? "") || undefined,
+      location: String(formData.get("location") ?? ""),
+      startDate: String(formData.get("startDate") ?? ""),
+      endDate: String(formData.get("endDate") ?? ""),
+    });
+    driveId = created.id;
+  }, "/akcije");
+  if (result.error) return result;
+
+  redirect(`/akcije/${driveId}?nova=1`);
+}
+
+export async function joinFoodDriveAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const foodDriveId = String(formData.get("foodDriveId") ?? "");
+  const result = await run(
+    () =>
+      api.joinFoodDrive({
+        foodDriveId,
+        itemsDescription: String(formData.get("itemsDescription") ?? ""),
+      }),
+    `/akcije/${foodDriveId}`,
+  );
+  return result.ok ? { ok: true, message: "Prijavljeni ste na akciju. Hvala!" } : result;
+}
+
 /* --------------------------------------------------------- članarine, admin */
 
 export async function membershipCheckoutAction(formData: FormData) {

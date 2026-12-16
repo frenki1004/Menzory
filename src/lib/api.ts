@@ -16,10 +16,14 @@ import type {
   CategoryView,
   CharitiesAwaitingApprovalView,
   CreateDonationRequestInput,
+  CreateFoodDriveInput,
   CreateOfferInput,
   CreateReservationInput,
   CurrentUser,
   DonationRequestView,
+  FoodDriveDetailView,
+  FoodDriveListItem,
+  JoinFoodDriveInput,
   MembershipPlanView,
   MembershipView,
   OfferFilter,
@@ -33,8 +37,10 @@ import type {
   UpdateOfferInput,
   UpdateProfileInput,
 } from "@/lib/types";
+import type { Prisma } from "@prisma/client";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { isFoodDriveOpen, validateFoodDrive, validateParticipation } from "@/lib/food-drive-rules";
 import { isCancellationAllowed } from "@/lib/reservation-rules";
 import * as offerService from "@/services/offer.service";
 import * as reservationService from "@/services/reservation.service";
@@ -327,6 +333,165 @@ export async function decideDonationRequest(
   void id;
   void decision;
   return todo("decideDonationRequest");
+}
+
+/* ------------------------------------------------- akcije prikupljanja hrane */
+
+/** Organizator (s nazivom prodajnog mjesta ili udruge) i broj prijava uz svaku akciju. */
+const foodDriveInclude = {
+  organizer: {
+    select: {
+      id: true,
+      name: true,
+      store: { select: { name: true } },
+      charity: { select: { name: true } },
+    },
+  },
+  _count: { select: { participations: true } },
+} as const;
+
+type FoodDriveWithRelations = Prisma.FoodDriveGetPayload<{ include: typeof foodDriveInclude }>;
+
+function toFoodDriveListItem(drive: FoodDriveWithRelations): FoodDriveListItem {
+  const { organizer } = drive;
+  return {
+    id: drive.id,
+    title: drive.title,
+    description: drive.description,
+    neededItems: drive.neededItems,
+    location: drive.location,
+    startDate: drive.startDate.toISOString(),
+    endDate: drive.endDate.toISOString(),
+    organizer: {
+      id: organizer.id,
+      name: organizer.store?.name ?? organizer.charity?.name ?? organizer.name ?? "Organizator",
+    },
+    participantCount: drive._count.participations,
+  };
+}
+
+/** Akciju organizira prodajno mjesto ili odobrena humanitarna organizacija (F-017). */
+async function hasFoodDriveOrganizerRights(userId: string): Promise<boolean> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { store: { select: { id: true } }, charity: { select: { isApproved: true } } },
+  });
+  return Boolean(user?.store) || user?.charity?.isApproved === true;
+}
+
+export async function getActiveFoodDrives(): Promise<FoodDriveListItem[]> {
+  const drives = await prisma.foodDrive.findMany({
+    where: { endDate: { gt: new Date() } },
+    include: foodDriveInclude,
+    orderBy: { startDate: "asc" },
+  });
+  return drives.map(toFoodDriveListItem);
+}
+
+export async function getFoodDriveById(id: string): Promise<FoodDriveDetailView | null> {
+  const drive = await prisma.foodDrive.findUnique({ where: { id }, include: foodDriveInclude });
+  if (!drive) return null;
+
+  const session = await auth();
+  const userId = session?.user?.id;
+  const participation = userId
+    ? await prisma.participation.findFirst({
+        where: { foodDriveId: id, userId },
+        select: { id: true, itemsDescription: true, createdAt: true },
+      })
+    : null;
+
+  return {
+    ...toFoodDriveListItem(drive),
+    isOrganizer: userId === drive.organizedById,
+    myParticipation: participation
+      ? { ...participation, createdAt: participation.createdAt.toISOString() }
+      : null,
+  };
+}
+
+export async function canCreateFoodDrive(): Promise<boolean> {
+  const session = await auth();
+  const userId = session?.user?.id;
+  return userId ? hasFoodDriveOrganizerRights(userId) : false;
+}
+
+export async function createFoodDrive(
+  input: CreateFoodDriveInput,
+): Promise<{ ok: true; id: string }> {
+  const userId = await requireUserId();
+  if (!(await hasFoodDriveOrganizerRights(userId))) {
+    throw new ApiError(
+      "FORBIDDEN",
+      "Akciju može organizirati samo prodajno mjesto ili odobrena humanitarna organizacija.",
+    );
+  }
+
+  const draft = {
+    title: input.title,
+    description: input.description,
+    location: input.location,
+    startDate: parseDate(input.startDate, "Početak akcije"),
+    endDate: parseDate(input.endDate, "Kraj akcije"),
+  };
+  const validation = validateFoodDrive(draft);
+  if (!validation.ok) {
+    throw new ApiError("INVALID_INPUT", validation.error);
+  }
+
+  const drive = await prisma.foodDrive.create({
+    data: {
+      organizedById: userId,
+      title: draft.title.trim(),
+      description: draft.description.trim(),
+      neededItems: input.neededItems?.trim() || null,
+      location: draft.location.trim(),
+      startDate: draft.startDate,
+      endDate: draft.endDate,
+    },
+  });
+  return { ok: true, id: drive.id };
+}
+
+export async function joinFoodDrive(input: JoinFoodDriveInput): Promise<{ ok: true }> {
+  const userId = await requireUserId();
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { role: true } });
+  if (user?.role !== "BUYER") {
+    throw new ApiError("FORBIDDEN", "Na akciju se mogu prijaviti samo kupci.");
+  }
+
+  const validation = validateParticipation(input.itemsDescription);
+  if (!validation.ok) {
+    throw new ApiError("INVALID_INPUT", validation.error);
+  }
+
+  const drive = await prisma.foodDrive.findUnique({
+    where: { id: input.foodDriveId },
+    select: { endDate: true },
+  });
+  if (!drive) {
+    throw new ApiError("NOT_FOUND", "Akcija ne postoji.");
+  }
+  if (!isFoodDriveOpen(drive.endDate)) {
+    throw new ApiError("INVALID_INPUT", "Akcija je završila i prijave više nisu moguće.");
+  }
+
+  const existing = await prisma.participation.findFirst({
+    where: { foodDriveId: input.foodDriveId, userId },
+    select: { id: true },
+  });
+  if (existing) {
+    throw new ApiError("INVALID_INPUT", "Već ste prijavljeni na ovu akciju.");
+  }
+
+  await prisma.participation.create({
+    data: {
+      foodDriveId: input.foodDriveId,
+      userId,
+      itemsDescription: input.itemsDescription.trim(),
+    },
+  });
+  return { ok: true };
 }
 
 /* --------------------------------------------------------- članarine i admin */

@@ -195,6 +195,37 @@ export interface CreateDonationRequestInput {
   quantity: number;
 }
 
+export interface FoodDriveListItem {
+  id: string;
+  title: string;
+  description: string;
+  neededItems: string | null;
+  location: string;
+  startDate: string;
+  endDate: string;
+  organizer: { id: string; name: string };
+  participantCount: number;
+}
+
+export interface FoodDriveDetailView extends FoodDriveListItem {
+  isOrganizer: boolean;
+  myParticipation: { id: string; itemsDescription: string; createdAt: string } | null;
+}
+
+export interface CreateFoodDriveInput {
+  title: string;
+  description: string;
+  neededItems?: string;
+  location: string;
+  startDate: string;
+  endDate: string;
+}
+
+export interface JoinFoodDriveInput {
+  foodDriveId: string;
+  itemsDescription: string;
+}
+
 export interface UpdateProfileInput {
   name: string;
   address: string;

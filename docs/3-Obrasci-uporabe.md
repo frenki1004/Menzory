@@ -1,6 +1,6 @@
 # 3. Obrasci uporabe
 
-Obrasci uporabe opisuju glavne interakcije aktera sa sustavom SpasiZalogaj. Temelje se na funkcijskim zahtjevima iz [analize zahtjeva](2-Analiza-zahtjeva.md) (oznake F-xxx). Obrasci UC-01 do UC-13 pokrivaju osnovne funkcije sustava: prijavu, plaćanje članarine, objavu ponuda, pretragu i rezervaciju s plaćanjem, pregled, otkazivanje i preuzimanje rezervacija, ocjenjivanje, donacije i odobravanje profila. Svaki obrazac prikazan na dijagramima ima oznaku i specifikaciju u poglavlju 3.2.
+Obrasci uporabe opisuju glavne interakcije aktera sa sustavom SpasiZalogaj. Temelje se na funkcijskim zahtjevima iz [analize zahtjeva](2-Analiza-zahtjeva.md) (oznake F-xxx). Obrasci UC-01 do UC-15 pokrivaju osnovne funkcije sustava: prijavu, plaćanje članarine, objavu ponuda, pretragu i rezervaciju s plaćanjem, pregled, otkazivanje i preuzimanje rezervacija, ocjenjivanje, donacije, odobravanje profila te organiziranje i sudjelovanje u humanitarnim akcijama. Svaki obrazac prikazan na dijagramima ima oznaku i specifikaciju u poglavlju 3.2.
 
 ## 3.1 Dijagram obrazaca uporabe
 
@@ -12,10 +12,10 @@ Obrasci uporabe opisuju glavne interakcije aktera sa sustavom SpasiZalogaj. Teme
 
 **Akteri:**
 - **Korisnik** je opći akter za registrirane korisnike: kupac, prodajno mjesto i humanitarna organizacija nasljeđuju njegov osnovni obrazac uporabe (UC-01 Prijava i odabir uloge).
-- **Kupac** pretražuje ponude na karti (UC-08), rezervira hranu s plaćanjem (UC-03), pregledava svoje rezervacije i kodove za preuzimanje (UC-10) te može otkazati rezervaciju najkasnije 1 h ranije (UC-05). Pri preuzimanju kupac samo pokazuje kod, a u sustavu ga potvrđuje zaposlenik (UC-04), pa kupac nije povezan s tim obrascem.
-- **Prodajno mjesto** plaća članarinu (UC-12), objavljuje ponude (UC-02) te odlučuje o zaprimljenim zahtjevima za donaciju (UC-13).
+- **Kupac** pretražuje ponude na karti (UC-08), rezervira hranu s plaćanjem (UC-03), pregledava svoje rezervacije i kodove za preuzimanje (UC-10), može otkazati rezervaciju najkasnije 1 h ranije (UC-05) te sudjeluje u humanitarnim akcijama (UC-15). Pri preuzimanju kupac samo pokazuje kod, a u sustavu ga potvrđuje zaposlenik (UC-04), pa kupac nije povezan s tim obrascem.
+- **Prodajno mjesto** plaća članarinu (UC-12), objavljuje ponude (UC-02), odlučuje o zaprimljenim zahtjevima za donaciju (UC-13) te organizira humanitarne akcije (UC-14).
 - **Zaposlenik prodajnog mjesta** provjerava i potvrđuje preuzimanje kodom (UC-04).
-- **Humanitarna organizacija** pregledava donacije i šalje zahtjeve za hranu (UC-06).
+- **Humanitarna organizacija** pregledava donacije i šalje zahtjeve za hranu (UC-06) te organizira humanitarne akcije (UC-14).
 - **Administrator** odobrava profile organizacija (UC-07) i određuje cijene članarine.
 - **Vanjski sustavi** (sekundarni akteri): OAuth pružatelj identiteta (UC-01), servis za plaćanje (UC-03, UC-05 i UC-12) te kartografska usluga (UC-08).
 
@@ -31,6 +31,8 @@ Obrasci uporabe opisuju glavne interakcije aktera sa sustavom SpasiZalogaj. Teme
 - **UC-10 Pregled rezervacija:** kupac otvara popis svojih rezervacija sa statusom (aktivna, preuzeta, otkazana ili istekla) i kodom za preuzimanje. Iz tog popisa kupac može otkazati rezervaciju (UC-05).
 - **UC-12 Plaćanje članarine:** prodajno mjesto plaća mjesečnu ili godišnju članarinu PayPalom ili karticom preko vanjskog servisa za plaćanje. Nakon uspješnog plaćanja članarina je aktivna do datuma isteka.
 - **UC-13 Odlučivanje o zahtjevu za donaciju:** prodajno mjesto koje je objavilo donaciju odobrava ili odbija zahtjev humanitarne organizacije. Odobrena količina rezervira se za organizaciju, a organizacija dobiva obavijest o odluci.
+- **UC-14 Organiziranje humanitarne akcije:** prodajno mjesto ili humanitarna organizacija objavljuje akciju prikupljanja hrane s lokacijom, terminom i potrebnim vrstama proizvoda te evidentira stvarno zaprimljene donacije.
+- **UC-15 Sudjelovanje u humanitarnoj akciji:** kupac odabire objavljenu akciju i prijavljuje proizvode koje planira donirati.
 
 Detaljniji prikaz kupčevih obrazaca nalazi se na slici 3.2. Redoslijed obrazaca uporabe (npr. aktivna članarina prije objave ponude) ne prikazuje se vezom na dijagramu, nego je naveden u preduvjetima specifikacije obrasca (poglavlje 3.2).
 
@@ -202,11 +204,35 @@ Dijagram prikazuje obrasce uporabe kupca od pronalaska ponude do preuzimanja hra
 | **Alternativni tokovi / Iznimke** | **3a — Prodajno mjesto odbija zahtjev:** sustav mijenja status u „odbijen”, količina ostaje dostupna, a organizacija dobiva obavijest.<br>**3b — Ponuda istekne prije odluke:** zahtjev se automatski zatvara kao neostvaren. |
 | **Posljedice (ishod)** | Zahtjev je odobren ili odbijen; odobrena količina rezervirana je za organizaciju. Način potvrde preuzimanja donacije otvoreno je pitanje (P-06 uz F-016). |
 
+### UC-14: Organiziranje humanitarne akcije
+
+| Element specifikacije | Opis |
+| :--- | :--- |
+| **Primarni akter** | Prodajno mjesto ili humanitarna organizacija |
+| **Povezani zahtjevi** | F-017, F-018 (evidencija zaprimljenih donacija) |
+| **Preduvjeti** | Organizator je prijavljen kao prodajno mjesto ili humanitarna organizacija. |
+| **Glavni uspješni tok** | 1. Organizator odabire kreiranje akcije prikupljanja hrane.<br>2. Unosi naziv, opis, lokaciju, početak i kraj akcije te potrebne vrste proizvoda.<br>3. Sustav provjerava unesene podatke i sprema akciju.<br>4. Akcija je vidljiva kupcima do završetka; kupci se mogu prijaviti kroz UC-15.<br>5. Kada primi donacije, organizator otvara prijave i evidentira stvarno zaprimljene donacije. |
+| **Alternativni tokovi / Iznimke** | **3a — Podaci nisu potpuni ili je kraj prije početka:** sustav označava neispravna polja i ne sprema akciju dok se podaci ne isprave.<br>**2a — Organizator odustane od kreiranja:** akcija se ne sprema. |
+| **Posljedice (ishod)** | Akcija je objavljena, a stvarno zaprimljene donacije evidentirane su odvojeno od onih koje su kupci planirali donirati. |
+
+### UC-15: Sudjelovanje u humanitarnoj akciji
+
+| Element specifikacije | Opis |
+| :--- | :--- |
+| **Primarni akter** | Kupac |
+| **Povezani zahtjevi** | F-018 |
+| **Preduvjeti** | Kupac je prijavljen. Postoji objavljena akcija koja nije završena (UC-14). |
+| **Glavni uspješni tok** | 1. Kupac odabire objavljenu humanitarnu akciju.<br>2. Odabire prijavu za sudjelovanje i označava proizvode koje planira donirati.<br>3. Kupac potvrđuje prijavu.<br>4. Sustav sprema prijavu i prikazuje je organizatoru akcije. |
+| **Alternativni tokovi / Iznimke** | **3a — Kupac nije naveo proizvode:** sustav traži dopunu i ne sprema prijavu.<br>**3b — Kupac odustane:** prijava se ne sprema.<br>**4a — Akcija je u međuvremenu završena:** sustav ne prihvaća prijavu i prikazuje razlog. |
+| **Posljedice (ishod)** | Kupčeva prijava s planiranim donacijama vidljiva je organizatoru; stvarni primitak organizator naknadno evidentira u UC-14. |
+
+**Status implementacije UC-14 i UC-15:** [Prisma shema](../prisma/schema.prisma) već sadrži modele `FoodDrive` i `Participation`, ali sučelje i poslovna logika akcija još nisu implementirani. Zasebna evidencija stvarno zaprimljenih donacija iz F-018 još nije modelirana; ostaje za razradu pri implementaciji akcija.
+
 ## 3.3 Provjera dosljednosti obrazaca uporabe
 
 | Provjera | Stanje |
 | --- | --- |
-| Zahtjev | Svaki obrazac UC-01 do UC-13 povezan je s postojećim funkcijskim zahtjevima iz [analize zahtjeva](2-Analiza-zahtjeva.md). Cjelovita veza zahtjev → obrazac uporabe → ispitivanje održava se u [tablici sljedivosti](2-Analiza-zahtjeva.md#26-sljedivost-zahtjeva). |
+| Zahtjev | Svaki obrazac UC-01 do UC-15 povezan je s postojećim funkcijskim zahtjevima iz [analize zahtjeva](2-Analiza-zahtjeva.md). Cjelovita veza zahtjev → obrazac uporabe → ispitivanje održava se u [tablici sljedivosti](2-Analiza-zahtjeva.md#26-sljedivost-zahtjeva). |
 | Akter | Akteri odgovaraju ulogama iz zadatka: kupac, prodajno mjesto (i zaposlenik), humanitarna organizacija, administrator te vanjski sustavi kao sekundarni akteri. |
 | Otvorena pitanja | Ponašanje koje ovisi o otvorenim pitanjima (F-005 članarina, F-011 računanje roka otkazivanja, F-012 nepreuzete rezervacije, F-016 potvrda preuzimanja donacije, F-002 koje uloge traže odobrenje) označeno je u alternativnim tokovima i bit će usklađeno nakon dogovora s asistenticom. |
-| Aplikacija | Opisani tokovi predstavljaju trenutačno oblikovanje; implementacija još nije započeta. |
+| Aplikacija | Opisani tokovi predstavljaju oblikovanje sustava; status njihove realizacije prati se u tablici sljedivosti. UC-14 i UC-15 još nisu implementirani. |

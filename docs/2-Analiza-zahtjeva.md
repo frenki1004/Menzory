@@ -118,8 +118,8 @@ Pitanja koja tim treba razjasniti s asistentom. Dok se ne razriješe, tim radi p
 | F-014 | UC-11 | na čekanju (komponenta za ocjene nije određena u 4.2) | na čekanju |
 | F-015 | UC-06 | Donacije i akcije (oblikovano) | na čekanju |
 | F-016 | UC-13 | Donacije i akcije (oblikovano) | na čekanju |
-| F-017 | na čekanju | Donacije i akcije (oblikovano) | na čekanju |
-| F-018 | na čekanju | Donacije i akcije (oblikovano) | na čekanju |
+| F-017 | UC-14 | Donacije i akcije (oblikovano; nije implementirano) | na čekanju |
+| F-018 | UC-15 (prijava), UC-14 (evidencija zaprimljenih donacija) | Donacije i akcije (oblikovano; nije implementirano) | na čekanju |
 | F-019 | na čekanju | na čekanju (komponenta za obavijesti nije određena u 4.2) | na čekanju |
 | F-020 | na čekanju | na čekanju (administracija nije određena u 4.2) | na čekanju |
 

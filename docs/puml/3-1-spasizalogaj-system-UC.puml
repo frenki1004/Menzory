@@ -5,7 +5,7 @@
 '           glavni obrasci uporabe svakog aktera i vanjski sustavi s kojima
 '           sustav surađuje. Razrada kupčevih obrazaca nalazi se na
 '           dijagramu 3-2 (rezervacija i preuzimanje).
-' Zahtjevi: UC-01 – UC-08, UC-10, UC-12, UC-13 (docs/3-Obrasci-uporabe.md).
+' Zahtjevi: UC-01 – UC-08, UC-10, UC-12 – UC-15 (docs/3-Obrasci-uporabe.md).
 '
 ' Diagram level: System Requirements
 ' Diagram type:  Use Case Diagram
@@ -51,6 +51,8 @@ rectangle "SpasiZalogaj\n\n" {
     usecase "UC-12 Plaćanje\nčlanarine" as UC12
     usecase "UC-13 Odlučivanje o\nzahtjevu za donaciju" as UC13
     usecase "UC-06 Zahtjev\nza donaciju" as UC06
+    usecase "UC-14 Organiziranje\nhumanitarne akcije" as UC14
+    usecase "UC-15 Sudjelovanje u\nhumanitarnoj akciji" as UC15
     usecase "UC-08 Pretraga\nponuda na karti" as UC08
     usecase "UC-03 Rezervacija\nponude" as UC03
     usecase "UC-10 Pregled\nrezervacija" as UC10
@@ -72,9 +74,11 @@ Prodavac --> UC02
 Prodavac --> UC12
 UC12 --> Placanje
 Prodavac --> UC13
+Prodavac --> UC14
 
 ' Humanitarna organizacija
 Org --> UC06
+Org --> UC14
 ' Zahtjev za donaciju uvijek završava odlukom prodajnog mjesta (UC-06, Posljedice).
 UC06 ..> UC13 : <<include>>
 
@@ -84,6 +88,7 @@ UC08 --> Karta
 Kupac --> UC03
 UC03 --> Placanje
 Kupac --> UC10
+Kupac --> UC15
 UC10 <.. UC05 : <<extend>>\n(do isteka > 1 h)
 UC05 --> Placanje
 Zaposlenik --> UC04

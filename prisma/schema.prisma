@@ -338,6 +338,7 @@ model FoodDrive {
   organizedById  String   @map("organized_by_id")
   title          String
   description    String   @db.Text
+  neededItems    String?  @map("needed_items") @db.Text
   location       String
   startDate      DateTime @map("start_date")
   endDate        DateTime @map("end_date")
